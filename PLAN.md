@@ -3,7 +3,7 @@
 A small RoRo terminal yard app: vehicles arrive by ship, get parked in the yard,
 get inspected for damage, and the customer is billed for storage.
 
-Built on Logisoft's stack: **C# / .NET, EF Core, SQL Server, Blazor, xUnit, Azure DevOps**,
+Built on Logisoft's stack: **C# / .NET, EF Core, SQL Server, Blazor, xUnit**, with GitHub for code, issues and CI (Logisoft uses Azure DevOps),
 using **Claude Code** as the coding agent — driven by me.
 
 ---
@@ -25,9 +25,8 @@ Install:
 - SQL Server: LocalDB (Windows) or Docker image `mcr.microsoft.com/mssql/server` (Mac/Linux)
 - An editor: Visual Studio / Rider / VS Code with C# Dev Kit
 - Git, and Claude Code
-- Free Azure DevOps account: one project "YardTrack" with Boards + Repos + Pipelines
 
-**Done when:** `dotnet new console` runs, SQL Server accepts a connection, Claude Code starts in the project folder, empty repo pushed to Azure DevOps.
+**Done when:** `dotnet new console` runs, SQL Server accepts a connection, Claude Code starts in the project folder, empty repo pushed to a GitHub repository.
 
 ---
 
@@ -160,7 +159,7 @@ Write at least one of these queries in **plain SQL first**, then compare with wh
 
 ## Step 8 — CI, polish, demo (3–4 days)
 
-- Azure DevOps pipeline: build + run all tests on every pull request; PR cannot merge if red.
+- GitHub Actions workflow: build + run all tests on every pull request; PR cannot merge if red.
 - README: what it is, screenshots, how to run, the domain in 5 lines.
 - Clean up `DECISIONS.md` and `AGENT-MISTAKES.md` — these are interview material.
 - Practise a 5-minute demo: one car, from discharge to invoice.
