@@ -17,3 +17,18 @@ One entry per decision. Keep it short.
 - **Decision:** GitHub
 - **Why:** Azure DevOps now requires a linked Azure subscription. GitHub gives the same workflow (repo, branches, pull requests, CI with Actions) for free.
 
+## 2026-12-17 — Split into 4 projects
+- **Decision:** Domain, Infrastructure, Web, Domain.Tests. Domain references nothing.
+- **Why:** Business rules (VIN, billing) can be tested without a database or UI.
+
+## 2026-12-17 — .slnx solution format
+- **Decision:** YardTrack.slnx instead of .sln as written in the plan.
+- **Why:** New .NET 10 default, simpler XML, works with VS Code C# Dev Kit.
+
+## 2026-12-17 — dotnet-ef pinned locally
+- **Decision:** Local tool manifest with dotnet-ef 10.0.16, at the repo root (.NET 10 default location).
+- **Why:** My global tool was 11.x, which doesn't match EF Core 10. Pinning means anyone (and CI) uses the same version.
+
+## 2026-12-17 — Full Blazor template
+- **Decision:** Full template instead of the agent's recommended empty one.
+- **Why:** I need a side menu and styling for 5 pages. I'll delete the Counter and Weather demo pages.
