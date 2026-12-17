@@ -1,0 +1,10 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/YardTrack.Domain/YardTrack.Domain.csproj" />
+    <Project Path="src/YardTrack.Infrastructure/YardTrack.Infrastructure.csproj" />
+    <Project Path="src/YardTrack.Web/YardTrack.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/YardTrack.Domain.Tests/YardTrack.Domain.Tests.csproj" />
+  </Folder>
+</Solution>
