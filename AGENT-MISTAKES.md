@@ -38,3 +38,9 @@ One entry each time the agent's output was wrong, incomplete, or not what I aske
 - I reviewed the plan and changed one rule before any code: with no discharge inspection, the agent planned an empty comparison table. I asked for the gate-out lines to be shown as "Cannot tell" so the damage is still visible.
 - Good: the agent wrote an extra test proving the correction test can fail (with only the old inspections the answer is different), and checked the database schema itself after applying the migration.
 - I pasted my whole prompt by mistake into an answer to the agent's question; the agent noticed it was only a repeat and ignored it. Lesson: check the clipboard before pasting.
+
+## Step 6: Storage billing
+- No mistake found. What I checked myself: the SQL before applying, 3 bills on paper against the page, 0 free days and a second currency (by changing a customer in SQL), and the empty / too-early date.
+- Good: the agent said clearly what it had NOT tested (it only loaded the page with curl, never changed the date in a browser).
+- Good: it spotted an EF Core trap on its own (a default of 5 in the model would turn a real 0 into 5) and marked every hand edit in the migration with a comment.
+- Limit: my real data is all from one morning, so the 23:30 UTC and summer-time cases are covered only by unit tests, not by my own check.

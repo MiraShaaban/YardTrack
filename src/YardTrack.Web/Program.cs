@@ -3,6 +3,7 @@ using YardTrack.Domain.Inspections;
 using YardTrack.Domain.Vehicles;
 using YardTrack.Domain.Yard;
 using YardTrack.Infrastructure;
+using YardTrack.Infrastructure.Billing;
 using YardTrack.Infrastructure.Inspections;
 using YardTrack.Infrastructure.Lookups;
 using YardTrack.Infrastructure.Seeding;
@@ -35,6 +36,7 @@ builder.Services.AddScoped<YardQuery>();
 builder.Services.AddScoped<IInspectionStore, EfInspectionStore>();
 builder.Services.AddScoped<InspectionRecorder>();
 builder.Services.AddScoped<InspectionQuery>();
+builder.Services.AddScoped<BillingQuery>();
 
 var terminalOptions = builder.Configuration.GetSection(TerminalOptions.SectionName).Get<TerminalOptions>()
     ?? new TerminalOptions();

@@ -1,12 +1,11 @@
 using System.Globalization;
+using YardTrack.Domain.Billing;
 
 namespace YardTrack.Web.Terminal;
 
-/// <summary>Shows stored instants in the terminal's local time. Display only, for now.</summary>
+/// <summary>The terminal's time zone: shows stored instants in local time and gives today's local date.</summary>
 public sealed class TerminalTime
 {
-    private readonly TimeZoneInfo _timeZone;
-
     public TerminalTime(TerminalOptions options)
     {
         if (string.IsNullOrWhiteSpace(options.TimeZone))
@@ -17,7 +16,7 @@ public sealed class TerminalTime
 
         try
         {
-            _timeZone = TimeZoneInfo.FindSystemTimeZoneById(options.TimeZone);
+            TimeZone = TimeZoneInfo.FindSystemTimeZoneById(options.TimeZone);
         }
         catch (TimeZoneNotFoundException ex)
         {
@@ -26,6 +25,14 @@ public sealed class TerminalTime
         }
     }
 
+    /// <summary>The terminal's time zone, for Domain rules that count local calendar days.</summary>
+    public TimeZoneInfo TimeZone { get; }
+
+    /// <summary>Today's date at the terminal.</summary>
+    public DateOnly Today(TimeProvider clock) => TerminalCalendar.ToLocalDate(clock.GetUtcNow(), TimeZone);
+
     public string Format(DateTimeOffset instant) =>
-        TimeZoneInfo.ConvertTime(instant, _timeZone).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+        TimeZoneInfo.ConvertTime(instant, TimeZone).ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
+
+    public static string Format(DateOnly date) => date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
 }
