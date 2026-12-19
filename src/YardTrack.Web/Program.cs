@@ -1,6 +1,11 @@
 using Microsoft.EntityFrameworkCore;
+using YardTrack.Domain.Vehicles;
 using YardTrack.Infrastructure;
+using YardTrack.Infrastructure.Lookups;
+using YardTrack.Infrastructure.Seeding;
+using YardTrack.Infrastructure.Vehicles;
 using YardTrack.Web.Components;
+using YardTrack.Web.Terminal;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -10,7 +15,20 @@ builder.Services.AddRazorComponents()
 
 var connectionString = builder.Configuration.GetConnectionString("YardTrack")
     ?? throw new InvalidOperationException("Connection string 'YardTrack' not found.");
-builder.Services.AddDbContext<YardTrackDbContext>(options => options.UseSqlServer(connectionString));
+
+// A factory, not a scoped DbContext: in Blazor Server a scope lives as long as the browser
+// connection, so a scoped DbContext would be shared by every action on the page.
+builder.Services.AddDbContextFactory<YardTrackDbContext>(options => options.UseSqlServer(connectionString));
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<IVehicleCheckInStore, EfVehicleCheckInStore>();
+builder.Services.AddScoped<VehicleCheckIn>();
+builder.Services.AddScoped<VehicleListQuery>();
+builder.Services.AddScoped<LookupQuery>();
+
+var terminalOptions = builder.Configuration.GetSection(TerminalOptions.SectionName).Get<TerminalOptions>()
+    ?? new TerminalOptions();
+builder.Services.AddSingleton(new TerminalTime(terminalOptions)); // fails at startup if the time zone is wrong
 
 var app = builder.Build();
 
@@ -21,6 +39,12 @@ if (!app.Environment.IsDevelopment())
     // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
     app.UseHsts();
 }
+else
+{
+    // Test customers and voyages, Development only. Never runs in production.
+    await DevelopmentSeeder.SeedAsync(app.Services.GetRequiredService<IDbContextFactory<YardTrackDbContext>>());
+}
+
 app.UseStatusCodePagesWithReExecute("/not-found", createScopeForStatusCodePages: true);
 app.UseHttpsRedirection();
 

@@ -84,3 +84,4 @@ VIN: 11111111111111111
 ### Open questions
 - In real life, is the market known from the manifest, or does someone type it? For now: chosen at check-in.
 - Should gate times be stored in UTC or terminal local time? Billing counts local calendar days.
+  → Answer (Step 3c): stored in UTC (+00:00). Shown in Asia/Beirut time on the pages; billing will convert to the local calendar date.

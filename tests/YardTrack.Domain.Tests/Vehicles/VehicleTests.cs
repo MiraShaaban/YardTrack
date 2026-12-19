@@ -15,8 +15,10 @@ public class VehicleTests
         string? vin = ValidNaVin,
         string? make = "Ford",
         string? model = "Mustang",
-        Market market = Market.NorthAmerica) =>
-        Vehicle.Create(vin, make, model, market, CustomerId, VoyageId, GateIn);
+        Market market = Market.NorthAmerica,
+        int customerId = CustomerId,
+        int voyageId = VoyageId) =>
+        Vehicle.Create(vin, make, model, market, customerId, voyageId, GateIn);
 
     private static Vehicle CreateValidVehicle()
     {
@@ -164,6 +166,62 @@ public class VehicleTests
 
         Assert.Equal(VehicleError.MakeEmpty, result.Error);
         Assert.Null(result.VinError);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Create_CustomerNotChosen_ReturnsCustomerRequired(int customerId)
+    {
+        var result = CreateVehicle(customerId: customerId);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(VehicleError.CustomerRequired, result.Error);
+    }
+
+    [Fact]
+    public void Create_CustomerIdOne_IsValid()
+    {
+        var result = CreateVehicle(customerId: 1);
+
+        Assert.True(result.IsValid);
+        Assert.Equal(1, result.Vehicle.CustomerId);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(-1)]
+    public void Create_VoyageNotChosen_ReturnsVoyageRequired(int voyageId)
+    {
+        var result = CreateVehicle(voyageId: voyageId);
+
+        Assert.False(result.IsValid);
+        Assert.Equal(VehicleError.VoyageRequired, result.Error);
+    }
+
+    [Fact]
+    public void Create_VoyageIdOne_IsValid()
+    {
+        var result = CreateVehicle(voyageId: 1);
+
+        Assert.True(result.IsValid);
+        Assert.Equal(1, result.Vehicle.VoyageId);
+    }
+
+    [Fact]
+    public void Create_EmptyModelAndNoCustomer_ReportsModelEmptyFirst()
+    {
+        var result = CreateVehicle(model: "", customerId: 0);
+
+        Assert.Equal(VehicleError.ModelEmpty, result.Error);
+    }
+
+    [Fact]
+    public void Create_NoCustomerAndNoVoyage_ReportsCustomerRequiredFirst()
+    {
+        var result = CreateVehicle(customerId: 0, voyageId: 0);
+
+        Assert.Equal(VehicleError.CustomerRequired, result.Error);
     }
 
     [Fact]

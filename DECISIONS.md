@@ -52,3 +52,13 @@ One entry per decision. Keep it short.
 - **Vehicle checks lengths in the Domain:** typed by users at check-in, so they get a clear error, not a database exception. Customer and Voyage rely on the database for now.
 - **Market stored as text:** readable in SQL, and reordering the enum can't silently change existing rows.
 - **Make and Model trimmed**, the same as the VIN.
+
+## 2026-12-19 — Step 3c: Vehicles page and check-in
+- **Check-in logic:** Domain service (VehicleCheckIn) + interface (IVehicleCheckInStore) implemented in Infrastructure. The duplicate-VIN rule is unit-tested with a fake store, and the Domain still references nothing.
+- **Duplicate VIN:** checked before saving; the database unique index catches two users at the same moment and gives the same friendly message.
+- **Test data:** Development-only seeder, only when tables are empty. No migration, so nothing reaches production.
+- **Gate-in time:** "now" from TimeProvider, stored in UTC, shown in Asia/Beirut.
+- **Customer/voyage not chosen:** Domain errors CustomerRequired and VoyageRequired, not a page-only check.
+- **Market has no default:** a wrong default would silently apply or skip the check-digit rule.
+- **DbContextFactory instead of AddDbContext:** in Blazor Server a scoped context lives for the whole browser session (stale data, not thread-safe), so each operation gets a fresh one.
+- **Known limit:** a customer/voyage id that doesn't exist is only caught by the database foreign key.
