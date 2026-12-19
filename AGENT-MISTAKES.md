@@ -44,3 +44,8 @@ One entry each time the agent's output was wrong, incomplete, or not what I aske
 - Good: the agent said clearly what it had NOT tested (it only loaded the page with curl, never changed the date in a browser).
 - Good: it spotted an EF Core trap on its own (a default of 5 in the model would turn a real 0 into 5) and marked every hand edit in the migration with a comment.
 - Limit: my real data is all from one morning, so the 23:30 UTC and summer-time cases are covered only by unit tests, not by my own check.
+
+## Step 7: Dashboard
+- My prompt asked for ToQueryString for every number, but it can't show COUNT queries. The agent asked instead of working around it; we used EF's command log, which shows the exact SQL sent.
+- The agent pointed out that "storage owed" would be misleading (gated-out visits, no payments recorded). I changed the label to "Storage charges".
+- The About link was in the layout, not the menu, as my prompt said; the agent said so instead of guessing.

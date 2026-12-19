@@ -96,3 +96,11 @@ One entry per decision. Keep it short.
 - No HasDefaultValue in the EF model: EF would treat 0 free days as "not set" and store 5 instead. Defaults are only in the migration, which I allowed the agent to edit by hand because it was not applied yet.
 - Known limits: a tariff change during a stay is not handled (always the current tariff); rates with 3+ decimals exist only in tests; all visits are loaded and filtered in C#.
 - Checked by hand: 3 bills on paper (incl. the year change), and a customer changed to 0 free days / EUR — page matched my paper every time.
+
+## Step 7: Dashboard
+- Home page (/) is the dashboard; menu says "Dashboard"; template About link removed.
+- "In the terminal" = GateOutAt IS NULL; "used slot" = assignment with ReleasedAt IS NULL (same rules as before).
+- All counts and groups run in SQL (COUNT, GROUP BY, NOT EXISTS), not by loading rows into C#.
+- Free slots are counted in SQL, not as total − used, so used + free = total is a real check.
+- Storage reuses the Billing page logic as of today. Labelled "Storage charges", not "owed": it includes gated-out visits and payments are not recorded.
+- Checked: I wrote the counts in plain SQL first; EF Core's SQL has the same logic (it also groups by voyage Id, which gives the same result because vessel + voyage number is unique). After parking a car, dashboard and my SQL both changed to 1 used / 29 free.
