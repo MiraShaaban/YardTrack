@@ -1,7 +1,159 @@
 ﻿@page "/"
+@rendermode InteractiveServer
+@using System.Globalization
+@inject DashboardQuery Dashboard
+@inject BillingQuery Billing
+@inject TerminalTime TerminalTime
+@inject TimeProvider Clock
 
-<PageTitle>Home</PageTitle>
+<PageTitle>Dashboard</PageTitle>
 
-<h1>Hello, world!</h1>
+<h1>Dashboard</h1>
 
-Welcome to your new app.
+@if (counts is null || voyages is null || bill is null)
+{
+    <p><em>Loading…</em></p>
+}
+else
+{
+    <div class="row g-3 mb-4">
+        <div class="col-sm-6 col-lg-4">
+            <section class="card h-100">
+                <div class="card-body">
+                    <h2 class="h6 card-title text-muted">Vehicles in the terminal</h2>
+                    <p class="display-6 mb-0">@counts.InTerminal</p>
+                </div>
+            </section>
+        </div>
+        <div class="col-sm-6 col-lg-4">
+            <section class="card h-100">
+                <div class="card-body">
+                    <h2 class="h6 card-title text-muted">Yard slots</h2>
+                    <dl class="row mb-0">
+                        <dt class="col-6">Total</dt>
+                        <dd class="col-6 text-end">@counts.SlotsTotal</dd>
+                        <dt class="col-6">Used</dt>
+                        <dd class="col-6 text-end">@counts.SlotsUsed</dd>
+                        <dt class="col-6">Free</dt>
+                        <dd class="col-6 text-end mb-0">@counts.SlotsFree</dd>
+                    </dl>
+                </div>
+            </section>
+        </div>
+        <div class="col-sm-6 col-lg-4">
+            <section class="card h-100">
+                <div class="card-body">
+                    <h2 class="h6 card-title text-muted">Vehicles in the terminal by position</h2>
+                    <dl class="row mb-0">
+                        <dt class="col-6">Parked</dt>
+                        <dd class="col-6 text-end">@counts.Parked</dd>
+                        <dt class="col-6">Not parked</dt>
+                        <dd class="col-6 text-end mb-0">@counts.NotParked</dd>
+                    </dl>
+                </div>
+            </section>
+        </div>
+    </div>
+
+    <div class="row g-3">
+        <div class="col-lg-6">
+            <section class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5 card-title">Vehicles in the terminal per voyage</h2>
+                    @if (voyages.Count == 0)
+                    {
+                        <p class="mb-0">No vehicles in the terminal.</p>
+                    }
+                    else
+                    {
+                        <table class="table table-sm mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Vessel</th>
+                                    <th>Voyage</th>
+                                    <th class="text-end">Vehicles</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var voyage in voyages)
+                                {
+                                    <tr @key="(voyage.VesselName, voyage.VoyageNumber)">
+                                        <td>@voyage.VesselName</td>
+                                        <td>@voyage.VoyageNumber</td>
+                                        <td class="text-end">@voyage.Count</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                </div>
+            </section>
+        </div>
+        <div class="col-lg-6">
+            <section class="card h-100">
+                <div class="card-body">
+                    <h2 class="h5 card-title">Storage charges as of @TerminalTime.Format(bill.AsOfDate)</h2>
+                    <p class="small text-muted">All visits, including gated-out ones. Payments are not recorded.</p>
+
+                    @if (bill.ErrorCount > 0)
+                    {
+                        <div class="alert alert-danger" role="alert">
+                            @bill.ErrorCount vehicle(s) could not be billed and are not in the totals. See the <a href="billing">Billing</a> page.
+                        </div>
+                    }
+
+                    @if (bill.Totals.Count == 0)
+                    {
+                        <p>No totals.</p>
+                    }
+                    else
+                    {
+                        <table class="table table-sm">
+                            <thead>
+                                <tr>
+                                    <th>Customer</th>
+                                    <th class="text-end">Vehicles</th>
+                                    <th class="text-end">Total</th>
+                                    <th>Currency</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var total in bill.Totals.OrderBy(t => customerNames[t.CustomerId], StringComparer.CurrentCulture).ThenBy(t => t.Currency, StringComparer.Ordinal))
+                                {
+                                    <tr @key="(total.CustomerId, total.Currency)">
+                                        <td>@customerNames[total.CustomerId]</td>
+                                        <td class="text-end">@total.VehicleCount</td>
+                                        <td class="text-end fw-bold">@Money(total.Amount)</td>
+                                        <td>@total.Currency</td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    <a href="billing">Details on the Billing page</a>
+                </div>
+            </section>
+        </div>
+    </div>
+}
+
+@code {
+    private DashboardCounts? counts;
+    private IReadOnlyList<VoyageCountItem>? voyages;
+    private StorageBill? bill;
+    private Dictionary<int, string> customerNames = [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        counts = await Dashboard.CountsAsync();
+        voyages = await Dashboard.VehiclesPerVoyageAsync();
+
+        var items = await Billing.VisitsAsync();
+        customerNames = items
+            .GroupBy(i => i.Stay.CustomerId)
+            .ToDictionary(g => g.Key, g => g.First().CustomerName);
+        bill = StorageBilling.Bill(items.Select(i => i.Stay), TerminalTime.Today(Clock), TerminalTime.TimeZone);
+    }
+
+    private static string Money(decimal amount) => amount.ToString("N2", CultureInfo.InvariantCulture);
+}
