@@ -73,3 +73,14 @@ One entry per decision. Keep it short.
 - Gate-out of a car that was never parked is allowed.
 - A VIN is the car, a Vehicle row is one visit. After gate-out the same VIN can be checked in again; the new visit starts with no yard history.
 - Extra plain index on SlotAssignments.VehicleId for the move history (the filtered indexes only cover current rows).
+
+
+## Step 5: Inspections and damage
+- An inspection is signed off when saved: never edited or deleted. A correction is a new inspection of the same type; the latest one (by time, then Id) is used in the comparison, the old one stays as history.
+- Damage line = area code (2 digits) + type code (2 digits) + severity 1–6, like AIAG/ECG. The code list is small and made up (illustrative), marked as such in the code — not the official list.
+- Comparison matches lines by area + type: New and Worse = happened in the terminal; Unchanged; Not found at gate-out = shown for review, never counted.
+- Lower severity at gate-out counts as Unchanged (nothing happened in the terminal).
+- No discharge inspection: gate-out lines are shown as "Cannot tell", never counted as terminal damage — the terminal can't prove where the damage happened, but the clerk still sees it.
+- Same area + type twice in one inspection is refused by the Domain (with the line number) and by a unique index.
+- No inspections after gate-out.
+- Known limit: "never edited" is enforced in the C# code only, not in the database (no trigger). Someone with direct SQL access could still change rows.

@@ -69,6 +69,7 @@ else
                     <td>@TerminalTime.Format(v.GateInAt)</td>
                     <td>@(v.GateOutAt is { } gateOut ? TerminalTime.Format(gateOut) : "")</td>
                     <td class="text-nowrap">
+                        <a class="btn btn-sm btn-outline-primary me-1" href="vehicles/@v.Id/inspections">Inspections</a>
                         @if (v.GateOutAt is null)
                         {
                             @if (confirmingId == v.Id)
