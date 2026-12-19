@@ -15,3 +15,9 @@ One entry each time the agent's output was wrong, incomplete, or not what I aske
 - **How I noticed:** Read the diff myself; the agent also flagged it but left it because I said "change nothing else".
 - **What I changed:** Gave a precise follow-up with the exact wording.
 - **Lesson:** A literal find-and-replace can make a true sentence false. Strict scope made the agent report instead of guess — good.
+
+## 2026-12-19 — Step 3b — the agent caught MY mistakes
+- **What happened:** My domain notes were committed into DECISIONS.md instead of DOMAIN.md. The agent noticed, used them, and told me instead of moving files outside its scope.
+- **Also:** My prompt said "no gate-out logic" but asked for a test that needs gate-out. The agent asked me instead of guessing.
+- **How I verified the database rule:** Inside a rolled-back transaction, I inserted the same VIN twice. The database rejected the second in-terminal visit (IX_Vehicles_Vin_InTerminal) but allowed the earlier gated-out visit, and refused to delete a customer with cars (FK).
+- **Lesson:** Contradictions and misplaced files in my own instructions are real risks. A precise scope made the agent report them.

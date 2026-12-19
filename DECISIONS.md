@@ -42,23 +42,13 @@ One entry per decision. Keep it short.
 - **Decision:** Trim spaces at start/end and convert to uppercase. Reject I, O, Q and inner spaces; never "fix" them.
 - **Why:** Lowercase is the same car, so rejecting it only slows workers down. Changing O to 0 is guessing and could point to a different car.
 
-## A vehicle in the terminal
 
-### Arriving and leaving
-- Gate-in: the moment the car enters the terminal. Import: unloaded (discharged) from the ship. Export: arrives by truck or train through the gate.
-- Gate-out: the moment the car leaves the terminal. Import: leaves by truck or train. Export: loaded onto the ship.
-- "In the terminal" = gated in and not yet gated out.
-
-### Why VIN is not unique forever
-- The same car can come back later (returned, re-exported). So the rule is: the same VIN cannot be in the terminal twice AT THE SAME TIME. Old visits stay in the history.
-
-### What we record for each vehicle
-- VIN, make, model
-- Voyage: which ship trip it came on or leaves on (vessel name + voyage number)
-- Customer (consignee): who the car is for. Later this decides the storage price.
-- Market: built for North America or not. Decides if the VIN check digit is required.
-- Gate-in time, and gate-out time (empty while still in the terminal)
-
-### Open questions
-- In real life, is the market known from the manifest, or does someone type it? For now: chosen at check-in.
-- Should gate times be stored in UTC or terminal local time? Billing counts local calendar days.
+## 2026-12-19 — Step 3b: vehicles in the database
+- **Vehicle errors:** VehicleResult with one error, same pattern as Vin. Vehicle.Create takes the raw VIN and checks it itself, so a North America car can never skip the check digit.
+- **Vin from database:** re-validated with Vin.Create (no check digit). No trusted back door; a corrupt row fails loudly.
+- **Gate times:** DateTimeOffset. Billing counts local calendar days, and 23:30 UTC is already the next day in Beirut.
+- **Gate-out rules:** not before gate-in, not twice; a rejected gate-out changes nothing.
+- **Column lengths:** Make 50, Model 100, VesselName 100, VoyageNumber 20. Unique indexes can't use nvarchar(max).
+- **Vehicle checks lengths in the Domain:** typed by users at check-in, so they get a clear error, not a database exception. Customer and Voyage rely on the database for now.
+- **Market stored as text:** readable in SQL, and reordering the enum can't silently change existing rows.
+- **Make and Model trimmed**, the same as the VIN.
