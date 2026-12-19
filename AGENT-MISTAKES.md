@@ -49,3 +49,8 @@ One entry each time the agent's output was wrong, incomplete, or not what I aske
 - My prompt asked for ToQueryString for every number, but it can't show COUNT queries. The agent asked instead of working around it; we used EF's command log, which shows the exact SQL sent.
 - The agent pointed out that "storage owed" would be misleading (gated-out visits, no payments recorded). I changed the label to "Storage charges".
 - The About link was in the layout, not the menu, as my prompt said; the agent said so instead of guessing.
+
+## Step 8: CI and README
+- My prompt was wrong: I told the agent to change the Azure DevOps line in PLAN.md, but Step 8 already said GitHub Actions. The agent checked the file, made no pointless edit, and told me.
+- The agent checked every file and test name in the README actually exists, and ran the test count itself before writing "227".
+- It said clearly what it could not verify: the first Linux run happens only on GitHub.
