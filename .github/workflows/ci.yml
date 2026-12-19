@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Restore
+        run: dotnet restore YardTrack.slnx
+
+      # Warnings are errors via Directory.Build.props.
+      - name: Build
+        run: dotnet build YardTrack.slnx --configuration Release --no-restore
+
+      # Domain tests only: no database needed.
+      - name: Test
+        run: dotnet test YardTrack.slnx --configuration Release --no-build

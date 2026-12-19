@@ -104,3 +104,9 @@ One entry per decision. Keep it short.
 - Free slots are counted in SQL, not as total − used, so used + free = total is a real check.
 - Storage reuses the Billing page logic as of today. Labelled "Storage charges", not "owed": it includes gated-out visits and payments are not recorded.
 - Checked: I wrote the counts in plain SQL first; EF Core's SQL has the same logic (it also groups by voyage Id, which gives the same result because vessel + voyage number is unique). After parking a car, dashboard and my SQL both changed to 1 used / 29 free.
+
+## Step 8: CI and README
+- GitHub Actions workflow "CI" (job build-and-test): on every PR to main and every push to main, on Linux (ubuntu-latest), .NET 10: restore, build in Release with warnings as errors, run all tests.
+- Tests need no database, so CI needs no SQL Server and no secrets.
+- The time zone id "Asia/Beirut" works on both Windows and Linux, so no test had to change for CI.
+- README: every claim points to a file or test name (no line numbers, they go stale), plus honest known limits.
