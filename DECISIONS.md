@@ -32,3 +32,12 @@ One entry per decision. Keep it short.
 ## 2026-12-17 — Full Blazor template
 - **Decision:** Full template instead of the agent's recommended empty one.
 - **Why:** I need a side menu and styling for 5 pages. I'll delete the Counter and Weather demo pages.
+
+## 2026-12-18 — VIN validation returns a result, not an exception
+- **Options considered:** result type, exception, TryCreate with out parameters, both.
+- **Decision:** Result type with an error reason (Empty, WrongLength, InvalidCharacter, ForbiddenLetter, CheckDigitMismatch).
+- **Why:** A mistyped VIN is normal at check-in, not exceptional. The result shows failure in the method signature, lets the page show a clear reason, and lets tests check the exact reason.
+
+## 2026-12-18 — VIN input normalisation
+- **Decision:** Trim spaces at start/end and convert to uppercase. Reject I, O, Q and inner spaces; never "fix" them.
+- **Why:** Lowercase is the same car, so rejecting it only slows workers down. Changing O to 0 is guessing and could point to a different car.
