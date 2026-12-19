@@ -62,3 +62,25 @@ VIN: 11111111111111111
 ### Open questions
 - How does the terminal know whether a car needs the check digit? Who tells us?
 - If someone types a VIN in lowercase, should we fix it or reject it? My answer and why: Fix it, by converting to uppercase. "abc" and "ABC" mean the same car, and rejecting it only slows down a yard worker typing on a handheld. But I would NOT "fix" I, O or Q into 1 or 0. That is guessing, and a wrong guess could point to a different car. Those must be rejected.
+
+
+## A vehicle in the terminal
+
+### Arriving and leaving
+- Gate-in: the moment the car enters the terminal. Import: unloaded (discharged) from the ship. Export: arrives by truck or train through the gate.
+- Gate-out: the moment the car leaves the terminal. Import: leaves by truck or train. Export: loaded onto the ship.
+- "In the terminal" = gated in and not yet gated out.
+
+### Why VIN is not unique forever
+- The same car can come back later (returned, re-exported). So the rule is: the same VIN cannot be in the terminal twice AT THE SAME TIME. Old visits stay in the history.
+
+### What we record for each vehicle
+- VIN, make, model
+- Voyage: which ship trip it came on or leaves on (vessel name + voyage number)
+- Customer (consignee): who the car is for. Later this decides the storage price.
+- Market: built for North America or not. Decides if the VIN check digit is required.
+- Gate-in time, and gate-out time (empty while still in the terminal)
+
+### Open questions
+- In real life, is the market known from the manifest, or does someone type it? For now: chosen at check-in.
+- Should gate times be stored in UTC or terminal local time? Billing counts local calendar days.

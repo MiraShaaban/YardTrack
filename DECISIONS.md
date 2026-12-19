@@ -41,3 +41,14 @@ One entry per decision. Keep it short.
 ## 2026-12-18 — VIN input normalisation
 - **Decision:** Trim spaces at start/end and convert to uppercase. Reject I, O, Q and inner spaces; never "fix" them.
 - **Why:** Lowercase is the same car, so rejecting it only slows workers down. Changing O to 0 is guessing and could point to a different car.
+
+
+## 2026-12-19 — Step 3b: vehicles in the database
+- **Vehicle errors:** VehicleResult with one error, same pattern as Vin. Vehicle.Create takes the raw VIN and checks it itself, so a North America car can never skip the check digit.
+- **Vin from database:** re-validated with Vin.Create (no check digit). No trusted back door; a corrupt row fails loudly.
+- **Gate times:** DateTimeOffset. Billing counts local calendar days, and 23:30 UTC is already the next day in Beirut.
+- **Gate-out rules:** not before gate-in, not twice; a rejected gate-out changes nothing.
+- **Column lengths:** Make 50, Model 100, VesselName 100, VoyageNumber 20. Unique indexes can't use nvarchar(max).
+- **Vehicle checks lengths in the Domain:** typed by users at check-in, so they get a clear error, not a database exception. Customer and Voyage rely on the database for now.
+- **Market stored as text:** readable in SQL, and reordering the enum can't silently change existing rows.
+- **Make and Model trimmed**, the same as the VIN.
