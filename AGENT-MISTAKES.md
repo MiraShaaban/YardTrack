@@ -32,3 +32,9 @@ One entry each time the agent's output was wrong, incomplete, or not what I aske
 - Before applying the migration, the agent pointed out that the move-history query had no index (the filtered indexes only cover current rows) and asked me instead of deciding. I chose to add a plain index; since the migration was not applied yet, it was removed and generated again, not edited by hand.
 - The plan said one save per operation, but Move needed two saves in one transaction because of the unique index. The agent said so in its report instead of hiding it.
 - Limit of my browser test: the "two users at the same millisecond" case can't be reproduced by hand. My two-tab tests hit the normal checks; the true race is covered by unit tests and the concurrency check.
+
+## Step 5: Inspections and damage
+- Encoding bug: build and all 183 tests passed, but the page showed "Â·" and "â€”" instead of "·" and "—". The agent had edited Inspections.razor with a PowerShell command, which saved the file in the wrong encoding. Only my own browser check found it. I told the agent to fix it and to use its Edit tool instead of PowerShell for file edits.
+- I reviewed the plan and changed one rule before any code: with no discharge inspection, the agent planned an empty comparison table. I asked for the gate-out lines to be shown as "Cannot tell" so the damage is still visible.
+- Good: the agent wrote an extra test proving the correction test can fail (with only the old inspections the answer is different), and checked the database schema itself after applying the migration.
+- I pasted my whole prompt by mistake into an answer to the agent's question; the agent noticed it was only a repeat and ignored it. Lesson: check the clipboard before pasting.

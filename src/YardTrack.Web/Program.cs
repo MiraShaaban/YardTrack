@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using YardTrack.Domain.Inspections;
 using YardTrack.Domain.Vehicles;
 using YardTrack.Domain.Yard;
 using YardTrack.Infrastructure;
+using YardTrack.Infrastructure.Inspections;
 using YardTrack.Infrastructure.Lookups;
 using YardTrack.Infrastructure.Seeding;
 using YardTrack.Infrastructure.Vehicles;
@@ -30,6 +32,9 @@ builder.Services.AddScoped<LookupQuery>();
 builder.Services.AddScoped<IYardStore, EfYardStore>();
 builder.Services.AddScoped<YardOperations>();
 builder.Services.AddScoped<YardQuery>();
+builder.Services.AddScoped<IInspectionStore, EfInspectionStore>();
+builder.Services.AddScoped<InspectionRecorder>();
+builder.Services.AddScoped<InspectionQuery>();
 
 var terminalOptions = builder.Configuration.GetSection(TerminalOptions.SectionName).Get<TerminalOptions>()
     ?? new TerminalOptions();

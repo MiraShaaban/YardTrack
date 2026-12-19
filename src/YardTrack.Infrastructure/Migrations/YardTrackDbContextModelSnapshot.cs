@@ -40,6 +40,77 @@ namespace YardTrack.Infrastructure.Migrations
                     b.ToTable("Customers");
                 });
 
+            modelBuilder.Entity("YardTrack.Domain.Inspections.DamageLine", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AreaCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength();
+
+                    b.Property<int>("InspectionId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Note")
+                        .HasMaxLength(200)
+                        .HasColumnType("nvarchar(200)");
+
+                    b.Property<int>("Severity")
+                        .HasColumnType("int");
+
+                    b.Property<string>("TypeCode")
+                        .IsRequired()
+                        .HasMaxLength(2)
+                        .IsUnicode(false)
+                        .HasColumnType("char(2)")
+                        .IsFixedLength();
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("InspectionId", "AreaCode", "TypeCode")
+                        .IsUnique();
+
+                    b.ToTable("DamageLines");
+                });
+
+            modelBuilder.Entity("YardTrack.Domain.Inspections.Inspection", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("InspectedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<string>("Inspector")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("nvarchar(100)");
+
+                    b.Property<string>("Type")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<int>("VehicleId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("VehicleId");
+
+                    b.ToTable("Inspections");
+                });
+
             modelBuilder.Entity("YardTrack.Domain.Vehicles.Vehicle", b =>
                 {
                     b.Property<int>("Id")
@@ -183,6 +254,24 @@ namespace YardTrack.Infrastructure.Migrations
                     b.ToTable("YardSlots");
                 });
 
+            modelBuilder.Entity("YardTrack.Domain.Inspections.DamageLine", b =>
+                {
+                    b.HasOne("YardTrack.Domain.Inspections.Inspection", null)
+                        .WithMany("DamageLines")
+                        .HasForeignKey("InspectionId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("YardTrack.Domain.Inspections.Inspection", b =>
+                {
+                    b.HasOne("YardTrack.Domain.Vehicles.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
             modelBuilder.Entity("YardTrack.Domain.Vehicles.Vehicle", b =>
                 {
                     b.HasOne("YardTrack.Domain.Customers.Customer", null)
@@ -211,6 +300,11 @@ namespace YardTrack.Infrastructure.Migrations
                         .HasForeignKey("YardSlotId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+                });
+
+            modelBuilder.Entity("YardTrack.Domain.Inspections.Inspection", b =>
+                {
+                    b.Navigation("DamageLines");
                 });
 #pragma warning restore 612, 618
         }

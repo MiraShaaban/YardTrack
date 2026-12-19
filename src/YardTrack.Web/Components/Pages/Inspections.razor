@@ -1,0 +1,339 @@
+@page "/vehicles/{VehicleId:int}/inspections"
+@rendermode InteractiveServer
+@inject InspectionQuery Query
+@inject InspectionRecorder Recorder
+@inject TerminalTime TerminalTime
+
+<PageTitle>Inspections</PageTitle>
+
+<p><a href="vehicles">&larr; Vehicles</a></p>
+
+@if (!loaded)
+{
+    <p><em>Loading…</em></p>
+}
+else if (vehicle is null)
+{
+    <h1>Inspections</h1>
+    <div class="alert alert-warning" role="alert">This vehicle was not found.</div>
+}
+else
+{
+    <h1>Inspections <span class="font-monospace">@vehicle.Vin</span></h1>
+    <p class="text-muted">
+        @vehicle.Make @vehicle.Model ·
+        Gate-in @TerminalTime.Format(vehicle.GateInAt) ·
+        @(vehicle.GateOutAt is { } gateOut ? $"Gated out {TerminalTime.Format(gateOut)}" : "In the terminal")
+        (terminal time)
+    </p>
+
+    @if (successMessage is not null)
+    {
+        <div class="alert alert-success" role="status">@successMessage</div>
+    }
+    @if (errorMessage is not null)
+    {
+        <div class="alert alert-danger" role="alert">@errorMessage</div>
+    }
+
+    @* ---------- Comparison ---------- *@
+    <section class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 card-title">Discharge vs gate-out</h2>
+            @if (comparison is null || comparison.Outcome == ComparisonOutcome.NoGateOutInspection)
+            {
+                <p class="mb-0">No gate-out inspection yet — nothing to compare.</p>
+            }
+            else
+            {
+                @if (comparison.Outcome == ComparisonOutcome.NoDischargeInspection)
+                {
+                    <div class="alert alert-warning" role="status">
+                        No discharge inspection: cannot tell which damage happened in the terminal.
+                    </div>
+                }
+                else if (comparison.TerminalDamageCount > 0)
+                {
+                    <div class="alert alert-danger" role="status">
+                        <strong>@comparison.TerminalDamageCount damage line(s) happened in the terminal</strong> (new or worse at gate-out).
+                    </div>
+                }
+                else
+                {
+                    <div class="alert alert-success" role="status">No new or worse damage at gate-out.</div>
+                }
+
+                <p class="small text-muted">
+                    Compared: @(comparison.Discharge is { } d ? $"discharge of {TerminalTime.Format(d.InspectedAt)}" : "no discharge")
+                    with gate-out of @TerminalTime.Format(comparison.GateOut!.InspectedAt) (latest of each type).
+                </p>
+
+                @if (comparison.Lines.Count == 0)
+                {
+                    <p class="mb-0">No damage recorded@(comparison.Outcome == ComparisonOutcome.Compared ? " at discharge or at gate-out" : " at gate-out").</p>
+                }
+                else
+                {
+                    <table class="table table-sm mb-0">
+                        <thead>
+                            <tr>
+                                <th>Area</th>
+                                <th>Type</th>
+                                <th>Severity at discharge</th>
+                                <th>Severity at gate-out</th>
+                                <th>Result</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in comparison.Lines)
+                            {
+                                <tr class="@RowClass(line.Change)">
+                                    <td>@InspectionNames.Area(line.AreaCode)</td>
+                                    <td>@InspectionNames.Type(line.TypeCode)</td>
+                                    <td>@(line.DischargeSeverity?.ToString() ?? "—")</td>
+                                    <td>@(line.GateOutSeverity?.ToString() ?? "—")</td>
+                                    <td><span class="badge @BadgeClass(line.Change)">@InspectionNames.For(line.Change)</span></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+            }
+        </div>
+    </section>
+
+    @* ---------- Add inspection ---------- *@
+    <section class="card mb-4">
+        <div class="card-body">
+            <h2 class="h5 card-title">Add inspection</h2>
+            @if (!vehicle.IsInTerminal)
+            {
+                <p class="mb-0">This vehicle has gated out. No more inspections can be added.</p>
+            }
+            else
+            {
+                <EditForm Model="form" OnSubmit="SubmitAsync" FormName="inspection">
+                    <div class="row g-3 mb-3" style="max-width: 40rem">
+                        <div class="col-sm-5">
+                            <label for="type" class="form-label">Type</label>
+                            <InputSelect id="type" class="form-select" @bind-Value="form.Type">
+                                <option value="">-- choose --</option>
+                                @foreach (var type in Enum.GetValues<InspectionType>())
+                                {
+                                    <option value="@type">@InspectionNames.For(type)</option>
+                                }
+                            </InputSelect>
+                        </div>
+                        <div class="col-sm-7">
+                            <label for="inspector" class="form-label">Inspector</label>
+                            <InputText id="inspector" class="form-control" @bind-Value="form.Inspector" maxlength="@Inspection.InspectorMaxLength" />
+                        </div>
+                    </div>
+
+                    <h3 class="h6">Damage lines</h3>
+                    @if (form.Lines.Count == 0)
+                    {
+                        <p class="text-muted">No lines = no damage.</p>
+                    }
+                    else
+                    {
+                        <table class="table table-sm align-middle">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Area</th>
+                                    <th>Type</th>
+                                    <th>Severity</th>
+                                    <th>Note (optional)</th>
+                                    <th></th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @for (var i = 0; i < form.Lines.Count; i++)
+                                {
+                                    var number = i + 1;
+                                    var line = form.Lines[i];
+                                    <tr @key="line">
+                                        <td>@number</td>
+                                        <td>
+                                            <select class="form-select form-select-sm" aria-label="Area, line @number" @bind="line.AreaCode">
+                                                <option value="">-- choose --</option>
+                                                @foreach (var (damageCode, name) in DamageCodes.Areas)
+                                                {
+                                                    <option value="@damageCode">@damageCode @name</option>
+                                                }
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <select class="form-select form-select-sm" aria-label="Type, line @number" @bind="line.TypeCode">
+                                                <option value="">-- choose --</option>
+                                                @foreach (var (damageCode, name) in DamageCodes.Types)
+                                                {
+                                                    <option value="@damageCode">@damageCode @name</option>
+                                                }
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <select class="form-select form-select-sm" aria-label="Severity, line @number" @bind="line.Severity">
+                                                <option value="0">--</option>
+                                                @for (var s = DamageLine.MinSeverity; s <= DamageLine.MaxSeverity; s++)
+                                                {
+                                                    <option value="@s">@s</option>
+                                                }
+                                            </select>
+                                        </td>
+                                        <td>
+                                            <input class="form-control form-control-sm" aria-label="Note, line @number" maxlength="@DamageLine.NoteMaxLength" @bind="line.Note" />
+                                        </td>
+                                        <td>
+                                            <button type="button" class="btn btn-sm btn-outline-danger" disabled="@saving" @onclick="() => form.Lines.Remove(line)">Remove</button>
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    }
+                    <p class="small text-muted">Severity: 1 = least, 6 = worst. Codes are an illustrative list, not the official AIAG/ECG list.</p>
+
+                    <button type="button" class="btn btn-outline-secondary me-2" disabled="@saving" @onclick="() => form.Lines.Add(new DamageLineForm())">Add damage line</button>
+                    <button type="submit" class="btn btn-primary" disabled="@saving">@(saving ? "Signing off…" : "Sign off inspection")</button>
+                    <p class="small text-muted mt-2 mb-0">A signed-off inspection cannot be changed. To correct it, add a new inspection of the same type.</p>
+                </EditForm>
+            }
+        </div>
+    </section>
+
+    @* ---------- History ---------- *@
+    <h2 class="h5">All inspections (latest first, terminal time)</h2>
+    @if (inspections is null || inspections.Count == 0)
+    {
+        <p>No inspections yet.</p>
+    }
+    else
+    {
+        @foreach (var inspection in inspections)
+        {
+            var latest = IsLatestOfType(inspection);
+            <div class="card mb-2 @(latest ? "" : "opacity-75")" @key="inspection.Id">
+                <div class="card-body py-2">
+                    <div>
+                        <strong>@InspectionNames.For(inspection.Type)</strong>
+                        · @TerminalTime.Format(inspection.InspectedAt)
+                        · @inspection.Inspector
+                        @if (latest)
+                        {
+                            <span class="badge bg-primary ms-2">latest @InspectionNames.For(inspection.Type)</span>
+                        }
+                        else
+                        {
+                            <span class="badge bg-secondary ms-2">replaced by a later inspection</span>
+                        }
+                    </div>
+                    @if (inspection.DamageLines.Count == 0)
+                    {
+                        <div class="text-muted">No damage.</div>
+                    }
+                    else
+                    {
+                        <ul class="mb-0">
+                            @foreach (var l in inspection.DamageLines.OrderBy(l => l.AreaCode, StringComparer.Ordinal).ThenBy(l => l.TypeCode, StringComparer.Ordinal))
+                            {
+                                <li>
+                                    @InspectionNames.Area(l.AreaCode) — @InspectionNames.Type(l.TypeCode) — severity @l.Severity
+                                    @if (l.Note is not null)
+                                    {
+                                        <span class="text-muted">(@l.Note)</span>
+                                    }
+                                </li>
+                            }
+                        </ul>
+                    }
+                </div>
+            </div>
+        }
+    }
+}
+
+@code {
+    [Parameter]
+    public int VehicleId { get; set; }
+
+    private bool loaded;
+    private InspectionVehicleItem? vehicle;
+    private IReadOnlyList<Inspection>? inspections;
+    private DamageComparisonResult? comparison;
+    private InspectionForm form = new();
+    private string? successMessage;
+    private string? errorMessage;
+    private bool saving;
+
+    protected override Task OnParametersSetAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        vehicle = await Query.VehicleAsync(VehicleId);
+        inspections = vehicle is null ? null : await Query.InspectionsAsync(VehicleId);
+        comparison = inspections is null ? null : DamageComparison.Compare(inspections);
+        loaded = true;
+    }
+
+    private bool IsLatestOfType(Inspection inspection) =>
+        ReferenceEquals(inspection, inspection.Type == InspectionType.Discharge ? comparison?.Discharge : comparison?.GateOut);
+
+    private async Task SubmitAsync()
+    {
+        if (saving)
+        {
+            return;
+        }
+
+        successMessage = null;
+
+        // The Domain takes a non-null type, so "not chosen" is caught here.
+        if (form.Type is not { } type)
+        {
+            errorMessage = "Choose an inspection type.";
+            return;
+        }
+
+        saving = true;
+        errorMessage = null;
+        try
+        {
+            var result = await Recorder.RecordAsync(VehicleId, type, form.Inspector, form.ToInputs());
+            if (result.IsValid)
+            {
+                var lines = result.Inspection.DamageLines.Count;
+                successMessage = $"{InspectionNames.For(type)} inspection signed off by {result.Inspection.Inspector}: "
+                    + (lines == 0 ? "no damage." : $"{lines} damage line(s).");
+                form = new InspectionForm();
+            }
+            else
+            {
+                errorMessage = InspectionErrorMessages.For(result);
+            }
+
+            // Reload either way, so the page shows what other users did too (e.g. a gate-out).
+            await LoadAsync();
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+
+    private static string RowClass(DamageChange change) => change switch
+    {
+        DamageChange.New or DamageChange.Worse => "table-danger fw-bold",
+        DamageChange.NotFoundAtGateOut => "table-warning",
+        _ => "",
+    };
+
+    private static string BadgeClass(DamageChange change) => change switch
+    {
+        DamageChange.New or DamageChange.Worse => "bg-danger",
+        DamageChange.NotFoundAtGateOut => "bg-warning text-dark",
+        DamageChange.CannotTell => "bg-secondary",
+        _ => "bg-light text-dark border",
+    };
+}
