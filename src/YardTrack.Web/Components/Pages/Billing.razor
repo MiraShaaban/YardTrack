@@ -1,0 +1,151 @@
+@page "/billing"
+@rendermode InteractiveServer
+@using System.Globalization
+@inject BillingQuery Query
+@inject TerminalTime TerminalTime
+@inject TimeProvider Clock
+
+<PageTitle>Billing</PageTitle>
+
+<h1>Storage billing</h1>
+
+<p class="text-muted">
+    Calculated when the page loads; nothing is stored. Days are counted on the terminal's calendar:
+    gate-in day is day 1, the end day counts, any part of a day counts as a full day.
+</p>
+
+<div class="d-flex align-items-end gap-3 mb-3">
+    <div>
+        <label for="asOf" class="form-label">As of (terminal date)</label>
+        <input id="asOf" type="date" class="form-control" @bind="asOf" @bind:after="LoadAsync" />
+    </div>
+</div>
+
+@if (asOf is null)
+{
+    <div class="alert alert-warning" role="alert">Choose an as-of date.</div>
+}
+else if (bill is null)
+{
+    <p><em>Loading…</em></p>
+}
+else if (bill.Lines.Count == 0)
+{
+    <p>No vehicles gated in on or before @TerminalTime.Format(bill.AsOfDate).</p>
+}
+else
+{
+    @if (bill.ErrorCount > 0)
+    {
+        <div class="alert alert-danger" role="alert">
+            @bill.ErrorCount vehicle(s) could not be billed and are not in the totals. See the rows marked in red.
+        </div>
+    }
+
+    <table class="table table-striped table-sm">
+        <thead>
+            <tr>
+                <th>VIN</th>
+                <th>Customer</th>
+                <th>Gate-in</th>
+                <th>End</th>
+                <th>Status</th>
+                <th class="text-end">Days</th>
+                <th class="text-end">Free days</th>
+                <th class="text-end">Chargeable</th>
+                <th class="text-end">Rate</th>
+                <th class="text-end">Amount</th>
+                <th>Currency</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var line in bill.Lines)
+            {
+                var visit = visits[line.Stay.VehicleId];
+                <tr @key="line.Stay.VehicleId" class="@(line.Result.IsValid ? "" : "table-danger")">
+                    <td class="font-monospace">@visit.Vin</td>
+                    <td>@visit.CustomerName</td>
+                    @if (line.Result.IsValid)
+                    {
+                        var c = line.Result.Charge;
+                        <td>@TerminalTime.Format(c.GateInDate)</td>
+                        <td>@TerminalTime.Format(c.EndDate)</td>
+                        <td>@(c.IsGatedOut ? "Gated out" : "In terminal")</td>
+                        <td class="text-end">@c.Days</td>
+                        <td class="text-end">@c.FreeDays</td>
+                        <td class="text-end">@c.ChargeableDays</td>
+                        <td class="text-end">@Money(c.DailyRate)</td>
+                        <td class="text-end fw-bold">@Money(c.Amount)</td>
+                        <td>@line.Stay.Currency</td>
+                    }
+                    else
+                    {
+                        <td>@TerminalTime.Format(line.Stay.GateInAt)</td>
+                        <td colspan="8">@BillingErrorMessages.For(line.Result)</td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <h2 class="h5 mt-4">Totals per customer (as of @TerminalTime.Format(bill.AsOfDate))</h2>
+    @if (bill.Totals.Count == 0)
+    {
+        <p>No totals.</p>
+    }
+    else
+    {
+        <table class="table table-sm" style="max-width: 40rem">
+            <thead>
+                <tr>
+                    <th>Customer</th>
+                    <th class="text-end">Vehicles</th>
+                    <th class="text-end">Total</th>
+                    <th>Currency</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var total in bill.Totals.OrderBy(t => customerNames[t.CustomerId], StringComparer.CurrentCulture).ThenBy(t => t.Currency, StringComparer.Ordinal))
+                {
+                    <tr @key="(total.CustomerId, total.Currency)">
+                        <td>@customerNames[total.CustomerId]</td>
+                        <td class="text-end">@total.VehicleCount</td>
+                        <td class="text-end fw-bold">@Money(total.Amount)</td>
+                        <td>@total.Currency</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    }
+}
+
+@code {
+    private DateOnly? asOf;
+    private StorageBill? bill;
+    private Dictionary<int, BillingVisitItem> visits = [];
+    private Dictionary<int, string> customerNames = [];
+
+    protected override Task OnInitializedAsync()
+    {
+        asOf = TerminalTime.Today(Clock);
+        return LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        if (asOf is not { } date)
+        {
+            bill = null;
+            return;
+        }
+
+        var items = await Query.VisitsAsync();
+        visits = items.ToDictionary(i => i.Stay.VehicleId);
+        customerNames = items
+            .GroupBy(i => i.Stay.CustomerId)
+            .ToDictionary(g => g.Key, g => g.First().CustomerName);
+        bill = StorageBilling.Bill(items.Select(i => i.Stay), date, TerminalTime.TimeZone);
+    }
+
+    private static string Money(decimal amount) => amount.ToString("N2", CultureInfo.InvariantCulture);
+}

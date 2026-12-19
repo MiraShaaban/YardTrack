@@ -18,10 +18,11 @@ public static class DevelopmentSeeder
 
         if (!await db.Customers.AnyAsync(cancellationToken))
         {
+            // Different tariffs on purpose: 0 free days, and a rate with cents in another currency.
             db.Customers.AddRange(
-                new Customer("Cedar Motors"),
-                new Customer("Levant Auto Imports"),
-                new Customer("Phoenicia Car Distribution"));
+                new Customer("Cedar Motors", freeDays: 5, dailyRate: 10.00m, currency: "USD"),
+                new Customer("Levant Auto Imports", freeDays: 0, dailyRate: 12.00m, currency: "USD"),
+                new Customer("Phoenicia Car Distribution", freeDays: 3, dailyRate: 7.50m, currency: "EUR"));
         }
 
         if (!await db.Voyages.AnyAsync(cancellationToken))

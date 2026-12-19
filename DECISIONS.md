@@ -84,3 +84,15 @@ One entry per decision. Keep it short.
 - Same area + type twice in one inspection is refused by the Domain (with the line number) and by a unique index.
 - No inspections after gate-out.
 - Known limit: "never edited" is enforced in the C# code only, not in the database (no trigger). Someone with direct SQL access could still change rows.
+
+## Step 6: Storage billing
+- Tariff per customer: free days, daily rate (decimal(18,2)), currency (3 letters). Existing customers got 5 / 10.00 / USD from the migration.
+- Days are counted on the Beirut calendar, never UTC: a gate-out at 23:30 UTC is already the next day in Beirut (and the offset changes with summer time). The conversion is in the Domain and tested in winter and summer.
+- Gate-in day is day 1 and the end day counts: days = (end − gate-in) + 1. Chargeable = days − free days, never below 0.
+- Money is decimal, rounded once per vehicle to 2 decimals, half away from zero (7.125 → 7.13, not banker's 7.12). A customer total is the sum of the rounded vehicle amounts, per currency.
+- A car still in the terminal is billed "as of" a chosen date. A gated-out car is billed up to its gate-out date.
+- Bills are calculated when the page loads; nothing is stored.
+- Database checks on Customers: free days ≥ 0, rate ≥ 0, currency = 3 capital letters.
+- No HasDefaultValue in the EF model: EF would treat 0 free days as "not set" and store 5 instead. Defaults are only in the migration, which I allowed the agent to edit by hand because it was not applied yet.
+- Known limits: a tariff change during a stay is not handled (always the current tariff); rates with 3+ decimals exist only in tests; all visits are loaded and filtered in C#.
+- Checked by hand: 3 bills on paper (incl. the year change), and a customer changed to 0 free days / EUR — page matched my paper every time.
