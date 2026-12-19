@@ -13,7 +13,8 @@ public sealed record VehicleListItem(
     string CustomerName,
     string VesselName,
     string VoyageNumber,
-    DateTimeOffset GateInAt);
+    DateTimeOffset GateInAt,
+    DateTimeOffset? GateOutAt);
 
 /// <summary>Read-only query for the vehicles list page.</summary>
 public sealed class VehicleListQuery
@@ -41,11 +42,11 @@ public sealed class VehicleListQuery
                 join c in db.Customers on v.CustomerId equals c.Id
                 join y in db.Voyages on v.VoyageId equals y.Id
                 orderby v.GateInAt descending, v.Id descending
-                select new { v.Id, v.Vin, v.Make, v.Model, v.Market, CustomerName = c.Name, y.VesselName, y.VoyageNumber, v.GateInAt })
+                select new { v.Id, v.Vin, v.Make, v.Model, v.Market, CustomerName = c.Name, y.VesselName, y.VoyageNumber, v.GateInAt, v.GateOutAt })
             .ToListAsync(cancellationToken);
 
         return rows
-            .Select(r => new VehicleListItem(r.Id, r.Vin.Value, r.Make, r.Model, r.Market, r.CustomerName, r.VesselName, r.VoyageNumber, r.GateInAt))
+            .Select(r => new VehicleListItem(r.Id, r.Vin.Value, r.Make, r.Model, r.Market, r.CustomerName, r.VesselName, r.VoyageNumber, r.GateInAt, r.GateOutAt))
             .ToList();
     }
 }

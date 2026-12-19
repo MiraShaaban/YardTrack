@@ -55,6 +55,7 @@ namespace YardTrack.Infrastructure.Migrations
                         .HasColumnType("datetimeoffset");
 
                     b.Property<DateTimeOffset?>("GateOutAt")
+                        .IsConcurrencyToken()
                         .HasColumnType("datetimeoffset");
 
                     b.Property<string>("Make")
@@ -122,6 +123,66 @@ namespace YardTrack.Infrastructure.Migrations
                     b.ToTable("Voyages");
                 });
 
+            modelBuilder.Entity("YardTrack.Domain.Yard.SlotAssignment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("AssignedAt")
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<DateTimeOffset?>("ReleasedAt")
+                        .IsConcurrencyToken()
+                        .HasColumnType("datetimeoffset");
+
+                    b.Property<int>("VehicleId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("YardSlotId")
+                        .HasColumnType("int");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex(new[] { "VehicleId" }, "IX_SlotAssignments_VehicleId");
+
+                    b.HasIndex(new[] { "VehicleId" }, "IX_SlotAssignments_VehicleId_Current")
+                        .IsUnique()
+                        .HasFilter("[ReleasedAt] IS NULL");
+
+                    b.HasIndex(new[] { "YardSlotId" }, "IX_SlotAssignments_YardSlotId_Current")
+                        .IsUnique()
+                        .HasFilter("[ReleasedAt] IS NULL");
+
+                    b.ToTable("SlotAssignments");
+                });
+
+            modelBuilder.Entity("YardTrack.Domain.Yard.YardSlot", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("Number")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Row")
+                        .IsRequired()
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Row", "Number")
+                        .IsUnique();
+
+                    b.ToTable("YardSlots");
+                });
+
             modelBuilder.Entity("YardTrack.Domain.Vehicles.Vehicle", b =>
                 {
                     b.HasOne("YardTrack.Domain.Customers.Customer", null)
@@ -133,6 +194,21 @@ namespace YardTrack.Infrastructure.Migrations
                     b.HasOne("YardTrack.Domain.Voyages.Voyage", null)
                         .WithMany()
                         .HasForeignKey("VoyageId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+                });
+
+            modelBuilder.Entity("YardTrack.Domain.Yard.SlotAssignment", b =>
+                {
+                    b.HasOne("YardTrack.Domain.Vehicles.Vehicle", null)
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("YardTrack.Domain.Yard.YardSlot", null)
+                        .WithMany()
+                        .HasForeignKey("YardSlotId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
                 });

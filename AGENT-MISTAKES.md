@@ -26,3 +26,9 @@ One entry each time the agent's output was wrong, incomplete, or not what I aske
 - **What happened:** The agent built the pages but had no browser, so it reported that the check-in form was untested instead of claiming "done".
 - **How I closed the gap:** Ran a 10-point browser checklist myself (valid check-in, duplicate, lowercase duplicate, bad VINs, wrong check digit for North America vs Other, empty fields) and checked the stored row in SQL (UTC +00:00).
 - **Lesson:** "Build and tests pass" is not "the feature works". The last check is mine.
+
+## Step 4: Yard and gate-out
+- The agent's first database test "passed" but proved nothing: there was only one vehicle, so the second vehicle id was NULL. The agent noticed this itself, added a temporary vehicle inside the rolled-back transaction, and ran it again. Lesson: a passing test is not proof until you know it can fail.
+- Before applying the migration, the agent pointed out that the move-history query had no index (the filtered indexes only cover current rows) and asked me instead of deciding. I chose to add a plain index; since the migration was not applied yet, it was removed and generated again, not edited by hand.
+- The plan said one save per operation, but Move needed two saves in one transaction because of the unique index. The agent said so in its report instead of hiding it.
+- Limit of my browser test: the "two users at the same millisecond" case can't be reproduced by hand. My two-tab tests hit the normal checks; the true race is covered by unit tests and the concurrency check.

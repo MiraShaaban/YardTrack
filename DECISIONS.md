@@ -62,3 +62,14 @@ One entry per decision. Keep it short.
 - **Market has no default:** a wrong default would silently apply or skip the check-digit rule.
 - **DbContextFactory instead of AddDbContext:** in Blazor Server a scoped context lives for the whole browser session (stale data, not thread-safe), so each operation gets a fresh one.
 - **Known limit:** a customer/voyage id that doesn't exist is only caught by the database foreign key.
+
+
+## Step 4: Yard and gate-out
+- Same pattern as check-in: YardOperations (Domain) + IYardStore, implemented by EfYardStore (Infrastructure), YardResult with a YardError enum, messages in Web.
+- History is never changed: a move closes the current SlotAssignment (ReleasedAt) and adds a new one. ReleasedAt and the new AssignedAt are the same instant.
+- Two filtered unique indexes (WHERE ReleasedAt IS NULL): one car per slot, one slot per car. Old rows don't count.
+- Move = two saves in one transaction: the old row must be closed before the new one is added, or the "one slot per car" index rejects it. Both happen or neither does.
+- Races: concurrency checks on ReleasedAt and GateOutAt (UPDATE ... WHERE ... IS NULL). The second user gets "changed by another user" instead of overwriting. No schema change.
+- Gate-out of a car that was never parked is allowed.
+- A VIN is the car, a Vehicle row is one visit. After gate-out the same VIN can be checked in again; the new visit starts with no yard history.
+- Extra plain index on SlotAssignments.VehicleId for the move history (the filtered indexes only cover current rows).

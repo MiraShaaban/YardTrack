@@ -1,0 +1,271 @@
+@page "/yard"
+@rendermode InteractiveServer
+@inject YardQuery Query
+@inject YardOperations YardOperations
+@inject TerminalTime TerminalTime
+
+<PageTitle>Yard</PageTitle>
+
+<h1>Yard</h1>
+
+@if (successMessage is not null)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+@if (errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+@if (slots is null)
+{
+    <p><em>Loading…</em></p>
+}
+else if (slots.Count == 0)
+{
+    <p>No yard slots yet.</p>
+}
+else
+{
+    <p class="text-muted">Click an empty slot to park a vehicle, or an occupied slot to move it or see its history.</p>
+
+    <div class="mb-4" style="overflow-x: auto">
+    <table class="yard-grid">
+        <tbody>
+            @foreach (var row in slots.GroupBy(s => s.Row))
+            {
+                <tr @key="row.Key">
+                    <th scope="row" class="pe-2">@row.Key</th>
+                    @foreach (var slot in row)
+                    {
+                        <td @key="slot.Id">
+                            <button type="button"
+                                    class="slot @(slot.IsOccupied ? "occupied" : "free") @(slot.Id == selected?.Id ? "selected" : "")"
+                                    title="@(slot.IsOccupied ? $"{slot.Label}: {slot.Vin}" : $"{slot.Label}: free")"
+                                    disabled="@busy"
+                                    @onclick="() => SelectAsync(slot)">
+                                <span class="label">@slot.Label</span>
+                                <span class="vin font-monospace">@(slot.Vin ?? "free")</span>
+                            </button>
+                        </td>
+                    }
+                </tr>
+            }
+        </tbody>
+    </table>
+    </div>
+
+    @if (selected is { IsOccupied: false })
+    {
+        <section class="card" style="max-width: 32rem">
+            <div class="card-body">
+                <h2 class="h5 card-title">Park in slot @selected.Label</h2>
+                @if (unparked is null)
+                {
+                    <p><em>Loading…</em></p>
+                }
+                else if (unparked.Count == 0)
+                {
+                    <p>No vehicles waiting: every vehicle in the terminal is already parked.</p>
+                }
+                else
+                {
+                    <label for="park-vehicle" class="form-label">Vehicle (in the terminal, not parked)</label>
+                    <select id="park-vehicle" class="form-select mb-3" @bind="parkVehicleId">
+                        <option value="0">-- choose --</option>
+                        @foreach (var v in unparked)
+                        {
+                            <option value="@v.Id">@v.Vin — @v.Make @v.Model</option>
+                        }
+                    </select>
+                    <button type="button" class="btn btn-primary" disabled="@busy" @onclick="ParkAsync">Park</button>
+                }
+                <button type="button" class="btn btn-link" @onclick="ClearSelection">Cancel</button>
+            </div>
+        </section>
+    }
+    else if (selected is { IsOccupied: true, VehicleId: { } vehicleId })
+    {
+        <section class="card" style="max-width: 40rem">
+            <div class="card-body">
+                <h2 class="h5 card-title">Slot @selected.Label: <span class="font-monospace">@selected.Vin</span></h2>
+
+                @{ var freeSlots = slots.Where(s => !s.IsOccupied).ToList(); }
+                @if (freeSlots.Count == 0)
+                {
+                    <p>No free slot to move to.</p>
+                }
+                else
+                {
+                    <label for="move-to" class="form-label">Move to</label>
+                    <div class="d-flex gap-2 mb-3">
+                        <select id="move-to" class="form-select" style="max-width: 12rem" @bind="moveToSlotId">
+                            <option value="0">-- choose --</option>
+                            @foreach (var s in freeSlots)
+                            {
+                                <option value="@s.Id">@s.Label</option>
+                            }
+                        </select>
+                        <button type="button" class="btn btn-primary" disabled="@busy" @onclick="() => MoveAsync(vehicleId)">Move</button>
+                    </div>
+                }
+
+                @if (history is null)
+                {
+                    <button type="button" class="btn btn-outline-secondary" disabled="@busy" @onclick="() => ShowHistoryAsync(vehicleId)">Show move history</button>
+                }
+                else
+                {
+                    <h3 class="h6 mt-2">Move history (terminal time)</h3>
+                    <table class="table table-sm">
+                        <thead>
+                            <tr>
+                                <th>Slot</th>
+                                <th>From</th>
+                                <th>To</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var h in history)
+                            {
+                                <tr>
+                                    <td>@h.SlotLabel</td>
+                                    <td>@TerminalTime.Format(h.AssignedAt)</td>
+                                    <td>@(h.ReleasedAt is { } released ? TerminalTime.Format(released) : "now")</td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                }
+                <button type="button" class="btn btn-link" @onclick="ClearSelection">Close</button>
+            </div>
+        </section>
+    }
+}
+
+@code {
+    private IReadOnlyList<YardSlotItem>? slots;
+    private YardSlotItem? selected;
+    private IReadOnlyList<UnparkedVehicleItem>? unparked;
+    private IReadOnlyList<SlotHistoryItem>? history;
+    private int parkVehicleId;
+    private int moveToSlotId;
+    private string? successMessage;
+    private string? errorMessage;
+    private bool busy;
+
+    protected override async Task OnInitializedAsync()
+    {
+        slots = await Query.SlotsAsync();
+    }
+
+    private async Task SelectAsync(YardSlotItem slot)
+    {
+        ClearSelection();
+        successMessage = null;
+        errorMessage = null;
+        selected = slot;
+
+        if (!slot.IsOccupied)
+        {
+            unparked = await Query.UnparkedVehiclesAsync();
+        }
+    }
+
+    private void ClearSelection()
+    {
+        selected = null;
+        unparked = null;
+        history = null;
+        parkVehicleId = 0;
+        moveToSlotId = 0;
+    }
+
+    private async Task ParkAsync()
+    {
+        if (selected is null)
+        {
+            return;
+        }
+
+        if (parkVehicleId <= 0)
+        {
+            errorMessage = "Choose a vehicle.";
+            return;
+        }
+
+        var vehicleId = parkVehicleId;
+        var slotId = selected.Id;
+        var slotLabel = selected.Label;
+        var vin = unparked?.FirstOrDefault(v => v.Id == vehicleId)?.Vin;
+        await RunAsync(
+            () => YardOperations.ParkAsync(vehicleId, slotId),
+            $"Vehicle {vin} was parked in slot {slotLabel}.");
+    }
+
+    private async Task MoveAsync(int vehicleId)
+    {
+        if (selected is null || slots is null)
+        {
+            return;
+        }
+
+        if (moveToSlotId <= 0)
+        {
+            errorMessage = "Choose a slot to move to.";
+            return;
+        }
+
+        var vin = selected.Vin;
+        var from = selected.Label;
+        var to = slots.FirstOrDefault(s => s.Id == moveToSlotId)?.Label;
+        var toSlotId = moveToSlotId;
+        await RunAsync(
+            () => YardOperations.MoveAsync(vehicleId, toSlotId),
+            $"Vehicle {vin} was moved from {from} to {to}.");
+    }
+
+    private async Task ShowHistoryAsync(int vehicleId)
+    {
+        history = await Query.HistoryAsync(vehicleId);
+    }
+
+    /// <summary>Runs one yard operation, shows the outcome and reloads the grid either way.</summary>
+    private async Task RunAsync(Func<Task<YardResult>> operation, string successText)
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        busy = true;
+        successMessage = null;
+        errorMessage = null;
+        try
+        {
+            var result = await operation();
+            if (result.IsSuccess)
+            {
+                successMessage = successText;
+                ClearSelection();
+            }
+            else
+            {
+                errorMessage = YardErrorMessages.For(result);
+            }
+
+            // Reload so the grid shows what other users did too.
+            slots = await Query.SlotsAsync();
+            if (selected is not null)
+            {
+                selected = slots.FirstOrDefault(s => s.Id == selected.Id);
+                unparked = selected is { IsOccupied: false } ? await Query.UnparkedVehiclesAsync() : null;
+                history = null;
+            }
+        }
+        finally
+        {
+            busy = false;
+        }
+    }
+}
