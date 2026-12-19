@@ -18,6 +18,15 @@ public enum VehicleError
     /// <summary>Model is longer than <see cref="Vehicle.ModelMaxLength"/> after trimming.</summary>
     ModelTooLong,
 
+    /// <summary>No customer was chosen (customer id is zero or negative).</summary>
+    CustomerRequired,
+
+    /// <summary>No voyage was chosen (voyage id is zero or negative).</summary>
+    VoyageRequired,
+
+    /// <summary>A vehicle with the same VIN is already in the terminal (gated in, not gated out).</summary>
+    AlreadyInTerminal,
+
     /// <summary>Gate-out time is earlier than gate-in time.</summary>
     GateOutBeforeGateIn,
 

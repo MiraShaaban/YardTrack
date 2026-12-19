@@ -53,6 +53,7 @@ public class Vehicle
     /// <summary>
     /// Validates and creates a vehicle at gate-in. The VIN check digit is required when
     /// <paramref name="market"/> is <see cref="Market.NorthAmerica"/>. Make and model are trimmed.
+    /// Customer and voyage ids must be positive (zero means "not chosen").
     /// </summary>
     public static VehicleResult Create(
         string? vin,
@@ -89,6 +90,16 @@ public class Vehicle
         if (trimmedModel.Length > ModelMaxLength)
         {
             return VehicleResult.Failure(VehicleError.ModelTooLong);
+        }
+
+        if (customerId <= 0)
+        {
+            return VehicleResult.Failure(VehicleError.CustomerRequired);
+        }
+
+        if (voyageId <= 0)
+        {
+            return VehicleResult.Failure(VehicleError.VoyageRequired);
         }
 
         return VehicleResult.Success(

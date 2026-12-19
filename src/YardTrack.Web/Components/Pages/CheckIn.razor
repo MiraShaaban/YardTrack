@@ -1,0 +1,118 @@
+@page "/vehicles/check-in"
+@rendermode InteractiveServer
+@inject VehicleCheckIn VehicleCheckIn
+@inject LookupQuery Lookups
+@inject NavigationManager Navigation
+
+<PageTitle>Check in vehicle</PageTitle>
+
+<h1>Check in vehicle</h1>
+
+@if (errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
+}
+
+@if (customers is null || voyages is null)
+{
+    <p><em>Loading…</em></p>
+}
+else
+{
+    <EditForm Model="form" OnSubmit="SubmitAsync" FormName="check-in" style="max-width: 32rem">
+        <div class="mb-3">
+            <label for="vin" class="form-label">VIN</label>
+            <InputText id="vin" class="form-control font-monospace" @bind-Value="form.Vin" maxlength="30" autocomplete="off" />
+        </div>
+        <div class="mb-3">
+            <label for="make" class="form-label">Make</label>
+            <InputText id="make" class="form-control" @bind-Value="form.Make" />
+        </div>
+        <div class="mb-3">
+            <label for="model" class="form-label">Model</label>
+            <InputText id="model" class="form-control" @bind-Value="form.Model" />
+        </div>
+        <div class="mb-3">
+            <label for="market" class="form-label">Market</label>
+            <InputSelect id="market" class="form-select" @bind-Value="form.Market">
+                <option value="">-- choose --</option>
+                @foreach (var market in Enum.GetValues<Market>())
+                {
+                    <option value="@market">@MarketNames.For(market)</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="mb-3">
+            <label for="customer" class="form-label">Customer</label>
+            <InputSelect id="customer" class="form-select" @bind-Value="form.CustomerId">
+                <option value="0">-- choose --</option>
+                @foreach (var c in customers)
+                {
+                    <option value="@c.Id">@c.Text</option>
+                }
+            </InputSelect>
+        </div>
+        <div class="mb-3">
+            <label for="voyage" class="form-label">Voyage</label>
+            <InputSelect id="voyage" class="form-select" @bind-Value="form.VoyageId">
+                <option value="0">-- choose --</option>
+                @foreach (var v in voyages)
+                {
+                    <option value="@v.Id">@v.Text</option>
+                }
+            </InputSelect>
+        </div>
+        <p class="text-muted">Gate-in time is set to now when you check in.</p>
+        <button type="submit" class="btn btn-primary" disabled="@saving">@(saving ? "Checking in…" : "Check in")</button>
+        <a class="btn btn-link" href="vehicles">Cancel</a>
+    </EditForm>
+}
+
+@code {
+    private readonly CheckInForm form = new();
+    private IReadOnlyList<LookupItem>? customers;
+    private IReadOnlyList<LookupItem>? voyages;
+    private string? errorMessage;
+    private bool saving;
+
+    protected override async Task OnInitializedAsync()
+    {
+        customers = await Lookups.CustomersAsync();
+        voyages = await Lookups.VoyagesAsync();
+    }
+
+    private async Task SubmitAsync()
+    {
+        if (saving)
+        {
+            return;
+        }
+
+        // The Domain takes a non-null Market, so "not chosen" is caught here.
+        if (form.Market is not { } market)
+        {
+            errorMessage = "Choose a market.";
+            return;
+        }
+
+        saving = true;
+        errorMessage = null;
+        try
+        {
+            var result = await VehicleCheckIn.CheckInAsync(
+                form.Vin, form.Make, form.Model, market, form.CustomerId, form.VoyageId);
+
+            if (result.IsValid)
+            {
+                Navigation.NavigateTo($"vehicles?checkedIn={Uri.EscapeDataString(result.Vehicle.Vin.Value)}");
+                return;
+            }
+
+            errorMessage = VehicleErrorMessages.For(result, form.Vin);
+        }
+        finally
+        {
+            saving = false;
+        }
+    }
+}

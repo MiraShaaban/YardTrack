@@ -21,3 +21,8 @@ One entry each time the agent's output was wrong, incomplete, or not what I aske
 - **Also:** My prompt said "no gate-out logic" but asked for a test that needs gate-out. The agent asked me instead of guessing.
 - **How I verified the database rule:** Inside a rolled-back transaction, I inserted the same VIN twice. The database rejected the second in-terminal visit (IX_Vehicles_Vin_InTerminal) but allowed the earlier gated-out visit, and refused to delete a customer with cars (FK).
 - **Lesson:** Contradictions and misplaced files in my own instructions are real risks. A precise scope made the agent report them.
+
+## 2026-12-19 — Step 3c — the agent said what it could NOT test
+- **What happened:** The agent built the pages but had no browser, so it reported that the check-in form was untested instead of claiming "done".
+- **How I closed the gap:** Ran a 10-point browser checklist myself (valid check-in, duplicate, lowercase duplicate, bad VINs, wrong check digit for North America vs Other, empty fields) and checked the stored row in SQL (UTC +00:00).
+- **Lesson:** "Build and tests pass" is not "the feature works". The last check is mine.

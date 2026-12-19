@@ -1,0 +1,81 @@
+@page "/vehicles"
+@rendermode InteractiveServer
+@inject VehicleListQuery Query
+@inject TerminalTime TerminalTime
+
+<PageTitle>Vehicles</PageTitle>
+
+<h1>Vehicles</h1>
+
+@if (!string.IsNullOrEmpty(CheckedIn))
+{
+    <div class="alert alert-success" role="status">Vehicle @CheckedIn was checked in.</div>
+}
+
+<div class="d-flex align-items-end gap-3 mb-3">
+    <div>
+        <label for="filter" class="form-label">Show</label>
+        <select id="filter" class="form-select" @bind="filter" @bind:after="LoadAsync">
+            <option value="@InTerminal">In terminal</option>
+            <option value="@All">All</option>
+        </select>
+    </div>
+    <a class="btn btn-primary ms-auto" href="vehicles/check-in">Check in vehicle</a>
+</div>
+
+@if (vehicles is null)
+{
+    <p><em>Loading…</em></p>
+}
+else if (vehicles.Count == 0)
+{
+    <p>No vehicles @(filter == InTerminal ? "in the terminal" : "yet").</p>
+}
+else
+{
+    <table class="table table-striped">
+        <thead>
+            <tr>
+                <th>VIN</th>
+                <th>Make</th>
+                <th>Model</th>
+                <th>Market</th>
+                <th>Customer</th>
+                <th>Vessel / Voyage</th>
+                <th>Gate-in (terminal time)</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var v in vehicles)
+            {
+                <tr @key="v.Id">
+                    <td class="font-monospace">@v.Vin</td>
+                    <td>@v.Make</td>
+                    <td>@v.Model</td>
+                    <td>@MarketNames.For(v.Market)</td>
+                    <td>@v.CustomerName</td>
+                    <td>@v.VesselName / @v.VoyageNumber</td>
+                    <td>@TerminalTime.Format(v.GateInAt)</td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}
+
+@code {
+    private const string InTerminal = "in-terminal";
+    private const string All = "all";
+
+    private string filter = InTerminal;
+    private IReadOnlyList<VehicleListItem>? vehicles;
+
+    [SupplyParameterFromQuery]
+    public string? CheckedIn { get; set; }
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        vehicles = await Query.ListAsync(inTerminalOnly: filter == InTerminal);
+    }
+}
