@@ -1,9 +1,11 @@
 using Microsoft.EntityFrameworkCore;
 using YardTrack.Domain.Vehicles;
+using YardTrack.Domain.Yard;
 using YardTrack.Infrastructure;
 using YardTrack.Infrastructure.Lookups;
 using YardTrack.Infrastructure.Seeding;
 using YardTrack.Infrastructure.Vehicles;
+using YardTrack.Infrastructure.Yard;
 using YardTrack.Web.Components;
 using YardTrack.Web.Terminal;
 
@@ -25,6 +27,9 @@ builder.Services.AddScoped<IVehicleCheckInStore, EfVehicleCheckInStore>();
 builder.Services.AddScoped<VehicleCheckIn>();
 builder.Services.AddScoped<VehicleListQuery>();
 builder.Services.AddScoped<LookupQuery>();
+builder.Services.AddScoped<IYardStore, EfYardStore>();
+builder.Services.AddScoped<YardOperations>();
+builder.Services.AddScoped<YardQuery>();
 
 var terminalOptions = builder.Configuration.GetSection(TerminalOptions.SectionName).Get<TerminalOptions>()
     ?? new TerminalOptions();
@@ -41,7 +46,7 @@ if (!app.Environment.IsDevelopment())
 }
 else
 {
-    // Test customers and voyages, Development only. Never runs in production.
+    // Test customers, voyages and yard slots, Development only. Never runs in production.
     await DevelopmentSeeder.SeedAsync(app.Services.GetRequiredService<IDbContextFactory<YardTrackDbContext>>());
 }
 

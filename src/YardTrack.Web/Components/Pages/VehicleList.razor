@@ -2,14 +2,23 @@
 @rendermode InteractiveServer
 @inject VehicleListQuery Query
 @inject TerminalTime TerminalTime
+@inject YardOperations YardOperations
 
 <PageTitle>Vehicles</PageTitle>
 
 <h1>Vehicles</h1>
 
-@if (!string.IsNullOrEmpty(CheckedIn))
+@if (successMessage is not null)
+{
+    <div class="alert alert-success" role="status">@successMessage</div>
+}
+else if (!string.IsNullOrEmpty(CheckedIn))
 {
     <div class="alert alert-success" role="status">Vehicle @CheckedIn was checked in.</div>
+}
+@if (errorMessage is not null)
+{
+    <div class="alert alert-danger" role="alert">@errorMessage</div>
 }
 
 <div class="d-flex align-items-end gap-3 mb-3">
@@ -43,6 +52,8 @@ else
                 <th>Customer</th>
                 <th>Vessel / Voyage</th>
                 <th>Gate-in (terminal time)</th>
+                <th>Gate-out (terminal time)</th>
+                <th></th>
             </tr>
         </thead>
         <tbody>
@@ -56,6 +67,22 @@ else
                     <td>@v.CustomerName</td>
                     <td>@v.VesselName / @v.VoyageNumber</td>
                     <td>@TerminalTime.Format(v.GateInAt)</td>
+                    <td>@(v.GateOutAt is { } gateOut ? TerminalTime.Format(gateOut) : "")</td>
+                    <td class="text-nowrap">
+                        @if (v.GateOutAt is null)
+                        {
+                            @if (confirmingId == v.Id)
+                            {
+                                <span class="me-2">Gate out @v.Vin?</span>
+                                <button type="button" class="btn btn-sm btn-danger" disabled="@busy" @onclick="() => GateOutAsync(v)">Confirm</button>
+                                <button type="button" class="btn btn-sm btn-link" disabled="@busy" @onclick="() => confirmingId = null">Cancel</button>
+                            }
+                            else
+                            {
+                                <button type="button" class="btn btn-sm btn-outline-secondary" disabled="@busy" @onclick="() => AskConfirm(v)">Gate out</button>
+                            }
+                        }
+                    </td>
                 </tr>
             }
         </tbody>
@@ -68,6 +95,10 @@ else
 
     private string filter = InTerminal;
     private IReadOnlyList<VehicleListItem>? vehicles;
+    private int? confirmingId;
+    private string? successMessage;
+    private string? errorMessage;
+    private bool busy;
 
     [SupplyParameterFromQuery]
     public string? CheckedIn { get; set; }
@@ -77,5 +108,43 @@ else
     private async Task LoadAsync()
     {
         vehicles = await Query.ListAsync(inTerminalOnly: filter == InTerminal);
+    }
+
+    private void AskConfirm(VehicleListItem vehicle)
+    {
+        confirmingId = vehicle.Id;
+        successMessage = null;
+        errorMessage = null;
+    }
+
+    private async Task GateOutAsync(VehicleListItem vehicle)
+    {
+        if (busy)
+        {
+            return;
+        }
+
+        busy = true;
+        try
+        {
+            var result = await YardOperations.GateOutAsync(vehicle.Id);
+            if (result.IsSuccess)
+            {
+                successMessage = $"Vehicle {vehicle.Vin} gated out. Its yard slot, if any, is now free.";
+                errorMessage = null;
+            }
+            else
+            {
+                errorMessage = YardErrorMessages.For(result);
+                successMessage = null;
+            }
+
+            confirmingId = null;
+            await LoadAsync();
+        }
+        finally
+        {
+            busy = false;
+        }
     }
 }

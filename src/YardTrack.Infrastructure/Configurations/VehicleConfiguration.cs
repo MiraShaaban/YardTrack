@@ -31,6 +31,10 @@ internal sealed class VehicleConfiguration : IEntityTypeConfiguration<Vehicle>
             .HasConversion<string>()
             .HasMaxLength(20);
 
+        // UPDATE ... WHERE [GateOutAt] IS NULL: a second gate-out by another user fails instead of overwriting.
+        builder.Property(v => v.GateOutAt)
+            .IsConcurrencyToken();
+
         builder.Ignore(v => v.IsInTerminal);
 
         // The same VIN cannot be in the terminal twice at the same time; old visits are allowed.
