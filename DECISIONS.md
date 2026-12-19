@@ -110,3 +110,6 @@ One entry per decision. Keep it short.
 - Tests need no database, so CI needs no SQL Server and no secrets.
 - The time zone id "Asia/Beirut" works on both Windows and Linux, so no test had to change for CI.
 - README: every claim points to a file or test name (no line numbers, they go stale), plus honest known limits.
+
+- CI actions updated to checkout@v5 / setup-dotnet@v5 after the first run showed a Node.js 20 deprecation warning (read it instead of ignoring it).
+- Repo made public; ruleset "protect main": PR required, status check build-and-test required, no force pushes. Proved it: a PR with a deliberately failing test was red and GitHub blocked the merge; I closed it without merging.
